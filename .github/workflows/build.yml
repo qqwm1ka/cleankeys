@@ -18,7 +18,8 @@ env:
 
 jobs:
   macos:
-    runs-on: macos-26
+    # Машин с Apple Silicon у GitHub часто не хватает. Сборка всё равно сразу под оба процессора.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
