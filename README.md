@@ -81,6 +81,12 @@ If you forget, the keys come back on their own after five minutes. They also com
 
 The app speaks English and Russian. It follows the system language, and you can switch it at the bottom of the window.
 
+It looks and works the same everywhere:
+
+| Windows | Linux |
+|---|---|
+| <picture>  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/windows-en-dark.png">  <img src="assets/screens/windows-en-light.png" width="420" alt="CleanKeys on Windows"></picture> | <picture>  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/linux-en-dark.png">  <img src="assets/screens/linux-en-light.png" width="420" alt="CleanKeys on Linux"></picture> |
+
 ## What stays on
 
 - **Power button**, on every system.
