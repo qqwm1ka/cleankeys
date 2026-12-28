@@ -81,6 +81,12 @@ sudo pacman -U CleanKeys-linux.pkg.tar.zst
 
 Приложение на русском и английском. Язык берётся из системы, переключить его можно внизу окна.
 
+Везде выглядит и работает одинаково:
+
+| Windows | Linux |
+|---|---|
+| <picture>  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/windows-ru-dark.png">  <img src="assets/screens/windows-ru-light.png" width="420" alt="CleanKeys на Windows"></picture> | <picture>  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/linux-ru-dark.png">  <img src="assets/screens/linux-ru-light.png" width="420" alt="CleanKeys на Linux"></picture> |
+
 ## Что остаётся включённым
 
 - **Кнопка питания** на всех системах.

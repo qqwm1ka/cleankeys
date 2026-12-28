@@ -91,12 +91,15 @@ class Snapshots(unittest.TestCase):
         folder = pathlib.Path(os.environ.get("SNAPSHOT") or tempfile.mkdtemp())
         folder.mkdir(parents=True, exist_ok=True)
         app.use_styles()
+        settings = Gtk.Settings.get_default()
+        # Встроенная тема. Если темы системы нет на диске, GTK молча берёт светлую, и тёмную не проверить.
+        settings.set_property("gtk-theme-name", "Adwaita")
+        settings.set_property("gtk-font-name", "Ubuntu 11")
         phases = [app.READY, app.DENIED, app.LOCKED]
         for language in app.STRINGS:
-            sheet = cairo.ImageSurface(cairo.FORMAT_RGB24, 340 * len(phases), 840)
-            painter = cairo.Context(sheet)
+            sheet = None
             for row, dark in enumerate((False, True)):
-                Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", dark)
+                settings.set_property("gtk-application-prefer-dark-theme", dark)
                 for column, phase in enumerate(phases):
                     window = Gtk.OffscreenWindow()
                     view = app.View()
@@ -106,6 +109,13 @@ class Snapshots(unittest.TestCase):
                     pause(0.3)
                     size = view.get_allocated_width(), view.get_allocated_height()
                     self.assertEqual(size, (340, 420), f"{language} {phase}: текст не поместился")
+                    text = view.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+                    self.assertEqual(text.green > 0.5, dark, "цвет текста не подходит к теме")
+                    if not sheet:
+                        scale = window.get_scale_factor()
+                        sheet = cairo.ImageSurface(cairo.FORMAT_RGB24, 340 * len(phases) * scale, 840 * scale)
+                        sheet.set_device_scale(scale, scale)
+                        painter = cairo.Context(sheet)
                     painter.set_source_surface(window.get_surface(), column * 340, row * 420)
                     painter.paint()
                     window.destroy()
