@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CleanKeys
+Comment=Turn the keyboard off while you clean it
+Comment[ru]=Отключает клавиатуру, пока ты её протираешь
+Exec=cleankeys
+Icon=dev.qqwm1ka.cleankeys
+Categories=Utility;
+Keywords=keyboard;clean;lock;wipe;клавиатура;чистка;блокировка;
+StartupNotify=true

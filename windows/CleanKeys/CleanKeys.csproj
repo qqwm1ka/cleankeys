@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 уже есть в Windows 10 и 11, поэтому приложение весит килобайты и ничего не доустанавливает. -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>CleanKeys</RootNamespace>
+    <AssemblyName>CleanKeys</AssemblyName>
+    <ApplicationIcon>CleanKeys.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../VERSION').Trim())</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>CleanKeys</AssemblyTitle>
+    <Product>CleanKeys</Product>
+    <Company>qqwm1ka</Company>
+    <Copyright>© 2026 qqwm1ka</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="CleanKeys.ico"/>
+  </ItemGroup>
+
+</Project>

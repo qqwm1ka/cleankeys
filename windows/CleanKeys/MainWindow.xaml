@@ -1,0 +1,126 @@
+<Window x:Class="CleanKeys.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CleanKeys"
+        Icon="CleanKeys.ico"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        FontFamily="Segoe UI"
+        Background="{DynamicResource Background}">
+    <Window.Resources>
+        <!-- Клавиши на значке клавиатуры, центр в точке (0, 0). -->
+        <GeometryGroup x:Key="KeyboardKeys" FillRule="Nonzero">
+            <RectangleGeometry Rect="-22.2,-10.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-14.2,-10.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-6.2,-10.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="1.8,-10.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="9.8,-10.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="17.8,-10.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-22.2,-2.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-14.2,-2.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-6.2,-2.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="1.8,-2.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="9.8,-2.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="17.8,-2.2 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-22.2,5.8 4.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="-14.2,5.8 28.4,4.4" RadiusX="1" RadiusY="1"/>
+            <RectangleGeometry Rect="17.8,5.8 4.4,4.4" RadiusX="1" RadiusY="1"/>
+        </GeometryGroup>
+
+        <Style x:Key="CircleFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Ellipse Margin="0" Stroke="{DynamicResource Ring}" StrokeThickness="3"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Link" TargetType="Button">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryText}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- Прозрачный фон с полями увеличивает область нажатия вокруг короткого текста. -->
+                        <Border Background="Transparent" Padding="10,7">
+                            <TextBlock x:Name="Label" Text="{TemplateBinding Content}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Label" Property="TextDecorations" Value="Underline"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel x:Name="Body" Width="340" Height="420" Background="{DynamicResource Background}">
+        <!-- Круг 144 и по 9 с каждой стороны под кольцо удержания. -->
+        <Button x:Name="MainButton" Width="162" Height="162" Margin="0,40,0,0"
+                Cursor="Hand" Click="OnClick" FocusVisualStyle="{StaticResource CircleFocus}"
+                Stylus.IsPressAndHoldEnabled="False"
+                PreviewMouseLeftButtonDown="OnMouseDown" PreviewMouseLeftButtonUp="OnMouseUp"
+                PreviewMouseMove="OnMouseMove" LostMouseCapture="OnLostCapture">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Ellipse x:Name="Circle" Margin="9" Fill="{DynamicResource Button}"/>
+                        <ContentPresenter/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource ButtonHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource ButtonPressed}"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Locked">
+                            <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
+            <Canvas Width="162" Height="162">
+                <Path x:Name="HoldRing" Stroke="{DynamicResource Ring}" StrokeThickness="5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Canvas x:Name="KeyboardGlyph" Canvas.Left="81" Canvas.Top="81">
+                    <Path Stroke="{DynamicResource Text}" StrokeThickness="4">
+                        <Path.Data>
+                            <RectangleGeometry Rect="-28.5,-17.5 57,35" RadiusX="5" RadiusY="5"/>
+                        </Path.Data>
+                    </Path>
+                    <Path Fill="{DynamicResource Text}" Data="{StaticResource KeyboardKeys}"/>
+                </Canvas>
+                <Canvas x:Name="LockGlyph" Canvas.Left="81" Canvas.Top="81" Visibility="Collapsed">
+                    <Path Stroke="{DynamicResource OnAccent}" StrokeThickness="4.5"
+                          Data="M -10,-4 V -12 A 10,10 0 0 1 10,-12 V -4"/>
+                    <Path Fill="{DynamicResource OnAccent}">
+                        <Path.Data>
+                            <RectangleGeometry Rect="-16.5,-5 33,29" RadiusX="4.5" RadiusY="4.5"/>
+                        </Path.Data>
+                    </Path>
+                </Canvas>
+            </Canvas>
+        </Button>
+        <TextBlock x:Name="TitleText" Margin="0,19,0,0" HorizontalAlignment="Center"
+                   FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Text}"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock x:Name="DetailText" Margin="24,8,24,0" Height="54" TextAlignment="Center" TextWrapping="Wrap"
+                   FontSize="13" LineHeight="18" Foreground="{DynamicResource SecondaryText}"/>
+        <TextBlock x:Name="FooterText" Margin="0,14,0,0" Height="20" HorizontalAlignment="Center"
+                   FontSize="12" Foreground="{DynamicResource SecondaryText}"/>
+        <StackPanel x:Name="Links" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+            <Button x:Name="LanguageButton" Style="{StaticResource Link}" Click="OnLanguageClick"/>
+            <Button Content="GitHub" Style="{StaticResource Link}" Click="OnGitHubClick"
+                    ToolTip="github.com/qqwm1ka/cleankeys"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

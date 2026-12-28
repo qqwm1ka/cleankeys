@@ -1,0 +1,154 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SNAPSHOT: ${{ github.workspace }}/screens
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test and build
+        run: macos/build.sh --dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-macos
+          path: dist/CleanKeys-macos.dmg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screens-macos
+          path: screens
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: dotnet build windows/Check -c Release
+      - name: Test
+        run: windows/Check/bin/Release/net48/Check.exe $env:SNAPSHOT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: windows/CleanKeys/bin/Release/net48/CleanKeys.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens-windows
+          path: screens
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NFPM_VERSION: 2.49.2
+      NFPM_SHA256: e0bdebb4da741c4aa36a807543769fef350f0c9c444e4838b57477162af75456
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends \
+            python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-evdev xvfb pkexec polkitd fonts-cantarell adwaita-icon-theme
+          curl -fsSLo "$RUNNER_TEMP/nfpm.deb" "https://github.com/goreleaser/nfpm/releases/download/v$NFPM_VERSION/nfpm_${NFPM_VERSION}_amd64.deb"
+          echo "$NFPM_SHA256  $RUNNER_TEMP/nfpm.deb" | sha256sum -c
+          sudo dpkg -i "$RUNNER_TEMP/nfpm.deb"
+      - name: Test with virtual keyboards
+        run: |
+          sudo modprobe uinput || true
+          test -e /dev/uinput
+          sudo python3 linux/check/test_helper.py -v
+      - name: Test the window
+        run: xvfb-run -a python3 linux/check/test_window.py -v
+      - name: Build packages
+        run: |
+          mkdir -p dist
+          export VERSION=$(cat VERSION)
+          nfpm package -f linux/nfpm.yaml -p deb -t dist/CleanKeys-linux.deb
+          nfpm package -f linux/nfpm.yaml -p rpm -t dist/CleanKeys-linux.rpm
+          nfpm package -f linux/nfpm.yaml -p archlinux -t dist/CleanKeys-linux.pkg.tar.zst
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux
+          path: dist
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens-linux
+          path: screens
+
+  linux-install:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:stable
+            install: apt-get update -q && apt-get install -qy ./CleanKeys-linux.deb xvfb xauth
+          - image: ubuntu:22.04
+            install: apt-get update -q && apt-get install -qy ./CleanKeys-linux.deb xvfb xauth
+          - image: fedora:latest
+            install: dnf install -qy ./CleanKeys-linux.rpm xorg-x11-server-Xvfb xauth
+          - image: archlinux:latest
+            install: pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth && pacman -U --noconfirm CleanKeys-linux.pkg.tar.zst
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux
+      - name: Install
+        run: ${{ matrix.install }}
+      - name: Start the installed app
+        run: |
+          test -x /usr/lib/cleankeys/helper.py
+          test -f /usr/share/polkit-1/actions/dev.qqwm1ka.cleankeys.policy
+          code=0
+          timeout 5 xvfb-run -a cleankeys || code=$?
+          # 124: приложение работало, пока его не остановил timeout.
+          test "$code" = 124
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows, linux, linux-install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Publish
+        run: |
+          version=$(cat VERSION)
+          test "$GITHUB_REF_NAME" = "v$version"
+          awk -v v="$version" '/^## /{found = $2 == v; next} found' CHANGELOG.md > notes.md
+          test -s notes.md
+          cd dist
+          sha256sum CleanKeys* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "CleanKeys $version" --notes-file ../notes.md ./*
