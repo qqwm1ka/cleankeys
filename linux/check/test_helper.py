@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 import unittest
+from contextlib import closing
 
 LINUX = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(LINUX))
@@ -113,7 +114,7 @@ class RealDevices(unittest.TestCase):
         self.assertEqual(self.process.stdout.readline(), "locked\n")
         with evdev.UInput({self.e.EV_KEY: helper.LETTERS}, name="CleanKeys late keyboard") as late:
             time.sleep(2.5)
-            with evdev.InputDevice(late.device.path) as listener:
+            with closing(evdev.InputDevice(late.device.path)) as listener:
                 self.assertFalse(self.seen(late, listener, self.e.EV_KEY, self.e.KEY_A))
 
 
@@ -124,7 +125,7 @@ class HeldKey(unittest.TestCase):
         e = evdev.ecodes
         with evdev.UInput({e.EV_KEY: helper.LETTERS}, name="CleanKeys held keyboard") as keyboard:
             time.sleep(1)
-            with evdev.InputDevice(keyboard.device.path) as listener:
+            with closing(evdev.InputDevice(keyboard.device.path)) as listener:
                 keyboard.write(e.EV_KEY, e.KEY_A, 1)
                 keyboard.syn()
                 process = subprocess.Popen([LINUX / "helper.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
